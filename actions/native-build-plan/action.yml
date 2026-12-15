@@ -1,0 +1,47 @@
+name: Native build reuse planner
+description: Resolve verified retained native artifacts before allocating a build worker.
+inputs:
+  workflow:
+    description: Caller workflow path
+    required: true
+  job:
+    description: Native build job ID
+    required: true
+  roots:
+    description: JSON array of complete native build input paths
+    required: true
+  build-steps:
+    description: JSON array of ordered build-affecting step names
+    required: true
+  artifacts:
+    description: JSON array of required artifact names
+    required: true
+  token:
+    description: Caller repository read token
+    required: true
+  force:
+    description: Explicitly request a fresh compile
+    default: 'false'
+outputs:
+  run-id:
+    description: Successful retained build run, or empty
+    value: ${{ steps.plan.outputs.run_id }}
+  decision:
+    description: reuse or compile
+    value: ${{ steps.plan.outputs.decision }}
+runs:
+  using: composite
+  steps:
+    - id: plan
+      shell: bash
+      env:
+        GH_TOKEN: ${{ inputs.token }}
+        NATIVE_WORKFLOW: ${{ inputs.workflow }}
+        NATIVE_JOB: ${{ inputs.job }}
+        NATIVE_ROOTS: ${{ inputs.roots }}
+        NATIVE_STEPS: ${{ inputs.build-steps }}
+        NATIVE_ARTIFACTS: ${{ inputs.artifacts }}
+        NATIVE_FORCE: ${{ inputs.force }}
+      run: |
+        python3 -m pip install --quiet --disable-pip-version-check PyYAML==6.0.3
+        python3 "$GITHUB_ACTION_PATH/plan.py"
