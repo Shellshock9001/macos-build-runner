@@ -1,0 +1,35 @@
+name: Flutter debug reload qualification
+on:
+  push:
+    branches: [incremental-native-runtime]
+    paths: ['.github/workflows/flutter-incremental.yml','actions/flutter-debug/**','scripts/measure-flutter.mjs']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  qualify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Set up official Flutter SDK
+        run: |
+          git clone --depth 1 --branch stable https://github.com/flutter/flutter.git "$RUNNER_TEMP/flutter"
+          test "$(git -C "$RUNNER_TEMP/flutter" rev-parse HEAD)" = 493b58a7f990b9f69491a0116208c713946ece77
+          echo "$RUNNER_TEMP/flutter/bin" >> "$GITHUB_PATH"
+      - name: Prepare synthetic debug application
+        run: |
+          flutter --version
+          flutter config --no-analytics
+          flutter create --platforms=web --project-name smile_reload_probe "$RUNNER_TEMP/smile_reload_probe"
+      - name: Measure actual hot reload and preserved state
+        run: node scripts/measure-flutter.mjs "$RUNNER_TEMP/smile_reload_probe"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: flutter-reload-evidence
+          path: out/flutter-evidence/
+          if-no-files-found: warn
+          retention-days: 7
