@@ -65,10 +65,13 @@ export class FlutterDebugSession extends EventEmitter {
     if(!this.ready||!this.appId||this.reloading)throw Error('No ready debug session, or reload already running');
     this.reloading=true;const started=performance.now();
     try{
-      const result=await this.request('app.restart',{appId:this.appId,fullRestart,reason:'manual',debounce:false});
-      if(!result||result.code!==0)throw Error('Flutter did not confirm a successful reload');
+      let result;
+      try{result=await this.request('app.restart',{appId:this.appId,fullRestart,reason:'manual',debounce:false})}
+      catch(error){this.ready=false;throw error}
+      if(!result||typeof result.code!=='number'){this.ready=false;throw Error('Flutter did not confirm the reload outcome')}
+      if(result.code!==0)throw Error('Flutter rejected reload; correct the source and retry the existing session');
       return {appId:this.appId,deviceId:this.device,fullRestart,durationMs:Math.round(performance.now()-started),providerCode:result.code};
-    }catch(error){this.ready=false;throw error}finally{this.reloading=false}
+    }finally{this.reloading=false}
   }
   async stop(){
     if(this.closed)return;

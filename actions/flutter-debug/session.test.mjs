@@ -17,5 +17,7 @@ test('hot reload uses exact provider app id; completion requires provider succes
   const {session,sent,emit,child}=fixture();await session.waitReady();
   const pending=session.reload();assert.equal(sent[0].method,'app.restart');assert.deepEqual(sent[0].params,{appId:'app',fullRestart:false,reason:'manual',debounce:false});
   await assert.rejects(session.reload());emit({id:sent[0].id,result:{code:0,message:'ok'}});assert.equal((await pending).providerCode,0);
-  const failed=session.reload();emit({id:sent[1].id,result:{code:1,message:'rejected'}});await assert.rejects(failed);await assert.rejects(session.reload());child.emit('close',0);
+  const failed=session.reload();emit({id:sent[1].id,result:{code:1,message:'rejected'}});await assert.rejects(failed);
+  const corrected=session.reload();emit({id:sent[2].id,result:{code:0,message:'ok'}});assert.equal((await corrected).providerCode,0);
+  child.emit('close',0);await assert.rejects(session.reload());
 });
