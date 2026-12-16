@@ -1,0 +1,33 @@
+name: Incremental Xcode build
+description: Build an explicitly selected Xcode scheme in a retained DerivedData directory on the caller's worker.
+inputs:
+  project:
+    description: Relative Xcode project or workspace path
+    required: true
+  scheme:
+    description: Xcode scheme
+    required: true
+  destination:
+    description: Xcode destination
+    required: true
+  configuration:
+    description: Build configuration
+    default: Debug
+  derived-data:
+    description: Project and target scoped DerivedData path on this worker
+    required: true
+  log:
+    description: Build log path
+    required: true
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      env:
+        PROJECT: ${{ inputs.project }}
+        SCHEME: ${{ inputs.scheme }}
+        DESTINATION: ${{ inputs.destination }}
+        CONFIGURATION: ${{ inputs.configuration }}
+        DERIVED_DATA: ${{ inputs.derived-data }}
+        BUILD_LOG: ${{ inputs.log }}
+      run: bash "$GITHUB_ACTION_PATH/build.sh"

@@ -1,0 +1,25 @@
+name: Native incremental qualification
+on:
+  push:
+    branches: [incremental-native-runtime]
+    paths: ['.github/workflows/incremental.yml', 'actions/xcode-incremental/**', 'scripts/measure-incremental.py', 'smoke/**']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  measure:
+    runs-on: macos-15
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Measure actual Xcode incremental builds
+        run: python3 scripts/measure-incremental.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: incremental-evidence
+          path: out/incremental-evidence/
+          if-no-files-found: error
+          retention-days: 7
