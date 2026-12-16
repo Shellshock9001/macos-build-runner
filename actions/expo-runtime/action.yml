@@ -1,0 +1,29 @@
+name: Resolve Expo native runtime
+description: Use the project's installed expo-updates resolver to identify native-runtime compatibility, without building or publishing.
+inputs:
+  project:
+    description: Project directory with its lockfile dependencies already installed
+    default: '.'
+  platform:
+    description: ios or android
+    required: true
+  built-runtime:
+    description: Optional runtime version independently recorded from the target binary
+    default: ''
+outputs:
+  runtime-version:
+    description: Runtime returned by expo-updates
+    value: ${{ steps.resolve.outputs.runtime_version }}
+  comparison:
+    description: match, mismatch, or not-established; not authorization to publish
+    value: ${{ steps.resolve.outputs.comparison }}
+runs:
+  using: composite
+  steps:
+    - id: resolve
+      shell: bash
+      env:
+        PROJECT: ${{ inputs.project }}
+        PLATFORM: ${{ inputs.platform }}
+        BUILT_RUNTIME: ${{ inputs.built-runtime }}
+      run: node "$GITHUB_ACTION_PATH/resolve.mjs" "$PROJECT" "$PLATFORM" "$BUILT_RUNTIME"
